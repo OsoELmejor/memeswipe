@@ -11,7 +11,7 @@ function Modal({ onClose, title, children }) {
   useEffect(() => { const k = e => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onClose])
   return (
     <motion.div className="fixed inset-0 z-50 grid place-items-end sm:place-items-center bg-black/70 p-0 sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div role="dialog" aria-label={title} onClick={e => e.stopPropagation()} initial={{ y: 40 }} animate={{ y: 0 }} className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#15151f] p-5 max-h-[92vh] overflow-auto">
+      <motion.div role="dialog" aria-label={title} onClick={e => e.stopPropagation()} initial={{ y: 40 }} animate={{ y: 0 }} className="w-full max-w-md rounded-t-3xl sm:rounded-xl bg-white dark:bg-[#15151f] p-5 max-h-[92vh] overflow-auto">
         <div className="flex items-center justify-between mb-3"><h2 className="font-bold text-lg">{title}</h2><button aria-label="Cerrar" onClick={onClose} className={btn}><X size={18} /></button></div>
         {children}
       </motion.div>
@@ -35,7 +35,7 @@ function AuthModal({ onClose }) {
   )
 }
 
-function UploadModal({ user, onClose, onDone }) {
+function UploadModal({ user, onClose, onDone, initial }) {
   const [file, setFile] = useState(null), [prev, setPrev] = useState(''), [title, setTitle] = useState(''), [desc, setDesc] = useState('')
   const [pct, setPct] = useState(0), [busy, setBusy] = useState(false), [err, setErr] = useState('')
   const pick = f => {
@@ -44,6 +44,7 @@ function UploadModal({ user, onClose, onDone }) {
     if (f.size > api.LIMIT) return setErr('El archivo supera 50 MB')
     setErr(''); setFile(f); setPrev(URL.createObjectURL(f))
   }
+  useEffect(() => { initial && pick(initial) }, []) // eslint-disable-line
   const go = async () => {
     setBusy(true); setErr('')
     try { onDone(await api.uploadPost({ file, title, description: desc, user, onProgress: setPct })); onClose() }
@@ -73,7 +74,7 @@ function ProfileModal({ user, me, onClose, onSaved, onMine }) {
     <Modal onClose={onClose} title="Mi perfil">
       <label className="flex cursor-pointer items-center gap-3">
         {src ? <img src={src} alt="Tu foto" className="h-16 w-16 rounded-full object-cover" /> : <div className="grad h-16 w-16 rounded-full" />}
-        <span className="text-sm text-pink-500">Cambiar foto</span>
+        <span className="text-sm text-red-500">Cambiar foto</span>
         <input type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={e => setFile(e.target.files[0] || null)} />
       </label>
       <input value={name} maxLength={40} onChange={e => setName(e.target.value)} placeholder="Tu nombre" aria-label="Nombre" className={input + ' mt-3'} />
@@ -121,7 +122,7 @@ function Swipe({ posts, liked, onLike, gate, onNear, onClose }) {
       <div className="flex items-center gap-2 p-3">
         <button aria-label="Anterior" onClick={() => go(-1)} className={btn}>←</button>
         <p className="flex-1 truncate text-sm font-semibold">{p.title}</p>
-        <button aria-pressed={on} aria-label="Me gusta" onClick={() => gate(() => onLike(p))} className={btn + (on ? ' text-pink-500' : '')}><Heart size={20} fill={on ? 'currentColor' : 'none'} />{p.likes?.[0]?.count ?? 0}</button>
+        <button aria-pressed={on} aria-label="Me gusta" onClick={() => gate(() => onLike(p))} className={btn + (on ? ' text-red-500' : '')}><Heart size={20} fill={on ? 'currentColor' : 'none'} />{p.likes?.[0]?.count ?? 0}</button>
         <button aria-label="Siguiente" onClick={() => go(1)} className={btn}>→</button>
       </div>
     </div>
@@ -140,7 +141,7 @@ function Comments({ post, user, gate }) {
     <div key={c.id} className="mt-2 pl-3 border-l border-gray-500/30 text-sm">
       <b>{c.profiles?.name}</b> <span className="text-gray-500 text-xs">{ago(c.created_at)}</span>
       <p className="break-words">{c.body}</p>
-      <button className="text-xs text-pink-500" onClick={() => gate(() => setReply(c.id))}>Responder</button>
+      <button className="text-xs text-red-500" onClick={() => gate(() => setReply(c.id))}>Responder</button>
       {tree(c.id)}
     </div>))
   return (
@@ -167,7 +168,7 @@ function Card({ p, user, gate, admin, liked, onLike, onUser, onDel, onHide }) {
   const rep = () => gate(async () => { const { error } = await api.report(p.id, user.id, 'contenido inapropiado'); flash(error ? 'Ya reportaste esta publicación' : 'Gracias, lo revisaremos') })
   const name = p.profiles?.name || 'Anónimo'
   return (
-    <motion.article initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="rounded-3xl overflow-hidden bg-white dark:bg-white/5 shadow-sm border border-black/5 dark:border-white/10">
+    <motion.article initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="rounded-xl overflow-hidden bg-white dark:bg-white/5 shadow-sm border border-black/5 dark:border-white/10">
       <header className="flex items-center gap-2 p-3">
         {p.profiles?.avatar_url ? <img src={p.profiles.avatar_url} alt="" className="h-8 w-8 rounded-full" /> : <div className="grad h-8 w-8 rounded-full" />}
         <button onClick={() => onUser(p.user_id, name)} className="font-semibold text-sm hover:underline">{name}</button>
@@ -182,13 +183,13 @@ function Card({ p, user, gate, admin, liked, onLike, onUser, onDel, onHide }) {
           : <img src={p.media_url} alt={p.title || 'Imagen publicada por ' + name} loading="lazy" className="w-full max-h-[75vh] object-contain" />}
       </div>
       <div className="flex items-center gap-1 p-2">
-        <motion.button whileTap={{ scale: 1.3 }} aria-pressed={liked} aria-label="Me gusta" onClick={() => gate(() => onLike(p))} className={btn + (liked ? ' text-pink-500' : '')}><Heart size={18} fill={liked ? 'currentColor' : 'none'} />{p.likes?.[0]?.count ?? 0}</motion.button>
+        <motion.button whileTap={{ scale: 1.3 }} aria-pressed={liked} aria-label="Me gusta" onClick={() => gate(() => onLike(p))} className={btn + (liked ? ' text-red-500' : '')}><Heart size={18} fill={liked ? 'currentColor' : 'none'} />{p.likes?.[0]?.count ?? 0}</motion.button>
         <button aria-label="Comentarios" onClick={() => setOpen(o => !o)} className={btn}><MessageCircle size={18} />{p.comments?.[0]?.count ?? 0}</button>
         <button aria-label="Copiar enlace" onClick={share} className={btn}><Link2 size={18} /></button>
         <a aria-label="Descargar original" href={p.media_url} download target="_blank" rel="noreferrer" className={btn}><Download size={18} /></a>
         <button aria-label="Reportar" onClick={rep} className={btn + ' ml-auto'}><Flag size={16} /></button>
       </div>
-      {msg && <p className="px-4 pb-2 text-xs text-pink-500" role="status">{msg}</p>}
+      {msg && <p className="px-4 pb-2 text-xs text-red-500" role="status">{msg}</p>}
       {open && <Comments post={p} user={user} gate={gate} />}
     </motion.article>
   )
@@ -238,7 +239,7 @@ function Feed({ user, gate, profile, onUser, injected, admin, swipe, onExit }) {
           <ArrowUp size={16} />Nueva publicación{fresh.length > 1 ? ` (${fresh.length})` : ''}
         </motion.button>)}</AnimatePresence>
       {swipe ? <Swipe posts={posts} liked={liked} onLike={toggle} gate={gate} onNear={() => !end && !loading && load(false)} onClose={onExit} /> : posts.map(p => <Card key={p.id} p={p} user={user} gate={gate} admin={admin} liked={liked.has(p.id)} onLike={toggle} onUser={onUser} onDel={del} onHide={hide} />)}
-      {loading && [0, 1].map(i => <div key={i} className="h-80 rounded-3xl bg-gray-500/15 animate-pulse" />)}
+      {loading && [0, 1].map(i => <div key={i} className="h-80 rounded-xl bg-gray-500/15 animate-pulse" />)}
       {!loading && !err && posts.length === 0 && <p className="py-20 text-center text-gray-500">Todavía no hay publicaciones. ¡Sé el primero en subir una!</p>}
       {err && <p className="text-center text-red-500" role="alert">{err} <button className="underline" onClick={() => load(posts.length === 0)}>Reintentar</button></p>}
       {!swipe && <div ref={sentinel} className="h-10 text-center text-xs text-gray-500">{end && posts.length > 0 && 'Has llegado al final'}</div>}
@@ -249,18 +250,27 @@ function Feed({ user, gate, profile, onUser, injected, admin, swipe, onExit }) {
 export default function App() {
   const [user, setUser] = useState(null), [dark, setDark] = useState(true), [auth, setAuth] = useState(false), [up, setUp] = useState(false)
   const [profile, setProfile] = useState(null), [pname, setPname] = useState(''), [injected, setInjected] = useState(null)
-  const [me, setMe] = useState(null), [swipe, setSwipe] = useState(false), [pm, setPm] = useState(false), [am, setAm] = useState(false)
+  const [dropFile, setDropFile] = useState(null), [over, setOver] = useState(false), [me, setMe] = useState(null), [swipe, setSwipe] = useState(false), [pm, setPm] = useState(false), [am, setAm] = useState(false)
   useEffect(() => api.onAuth(u => { setUser(u); if (u) setAuth(false) }), [])
   useEffect(() => { setMe(null); user && api.getProfile(user.id).then(setMe) }, [user?.id])
   useEffect(() => { document.documentElement.classList.toggle('dark', dark) }, [dark])
   const gate = fn => user ? fn() : setAuth(true)
+  useEffect(() => {
+    const files = e => [...(e.dataTransfer?.types || [])].includes('Files')
+    const dover = e => { if (files(e)) { e.preventDefault(); setOver(true) } }
+    const leave = e => { if (!e.relatedTarget) setOver(false) }
+    const drop = e => { if (!files(e)) return; e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f && !up) gate(() => { setDropFile(f); setUp(true) }) }
+    const paste = e => { const f = e.clipboardData?.files?.[0]; if (f && !up && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) gate(() => { setDropFile(f); setUp(true) }) }
+    addEventListener('dragover', dover); addEventListener('dragleave', leave); addEventListener('drop', drop); addEventListener('paste', paste)
+    return () => { removeEventListener('dragover', dover); removeEventListener('dragleave', leave); removeEventListener('drop', drop); removeEventListener('paste', paste) }
+  }, [user, up]) // eslint-disable-line
   return (
     <div className="bg-app min-h-screen text-gray-900 dark:text-gray-100">
       <header className="sticky top-0 z-30 backdrop-blur bg-white/70 dark:bg-black/50 border-b border-black/5 dark:border-white/10">
         <div className="mx-auto flex max-w-md items-center gap-1 px-3 py-2">
-          <button onClick={() => setProfile(null)} className="grad bg-clip-text text-transparent text-xl font-extrabold">MemeSwipe</button>
+          <button onClick={() => setProfile(null)} className="text-lg font-semibold tracking-tight">MemeSwipe</button>
           <button aria-label="Modo swipe" onClick={() => setSwipe(s => !s)} className={btn + ' ml-auto'}><Layers size={18} /></button>{me?.is_admin && <button aria-label="Panel admin" onClick={() => setAm(true)} className={btn}><Shield size={18} /></button>}{user && <button aria-label="Mi perfil" onClick={() => setPm(true)} className={btn}><User size={18} /></button>}<button aria-label="Cambiar tema" onClick={() => setDark(d => !d)} className={btn}>{dark ? <Sun size={18} /> : <Moon size={18} />}</button>
-          <button onClick={() => gate(() => setUp(true))} className="grad inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-white"><Upload size={16} />Subir</button>
+          <button onClick={() => gate(() => { setDropFile(null); setUp(true) })} className="grad inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-white"><Upload size={16} />Subir</button>
           {user ? <button aria-label="Cerrar sesión" onClick={api.signOut} className={btn}><LogOut size={18} /></button> : <button aria-label="Entrar" onClick={() => setAuth(true)} className={btn}><LogIn size={18} /></button>}
         </div>
       </header>
@@ -268,11 +278,12 @@ export default function App() {
         {profile && <div className="mb-4 flex items-center justify-between"><h1 className="font-bold">Publicaciones de {pname}</h1><button className={btn} onClick={() => setProfile(null)}><X size={16} />Ver todo</button></div>}
         <Feed user={user} gate={gate} profile={profile} injected={injected} admin={!!me?.is_admin} swipe={swipe} onExit={() => setSwipe(false)} onUser={(id, n) => { setProfile(id); setPname(n); scrollTo(0, 0) }} />
       </main>
+      {over && <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-black/70 text-lg text-white">Suelta la imagen o el video para subirlo</div>}
       <AnimatePresence>
         {auth && <AuthModal onClose={() => setAuth(false)} />}
         {pm && user && <ProfileModal user={user} me={me} onClose={() => setPm(false)} onSaved={setMe} onMine={() => { setProfile(user.id); setPname(me?.name || 'ti'); setPm(false); setSwipe(false) }} />}
         {am && <AdminModal onClose={() => setAm(false)} />}
-        {up && user && <UploadModal user={user} onClose={() => setUp(false)} onDone={setInjected} />}
+        {up && user && <UploadModal user={user} initial={dropFile} onClose={() => setUp(false)} onDone={setInjected} />}
       </AnimatePresence>
     </div>
   )
